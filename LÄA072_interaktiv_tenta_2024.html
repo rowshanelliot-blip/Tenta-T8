@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LÄA072 – Interaktiv neurotentamen 2024</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
+  
+  header { background: #1d1d1f; color: #fff; padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  #progress-bar-wrap { width: 200px; height: 6px; background: #444; border-radius: 3px; overflow: hidden; }
+  #progress-bar { height: 100%; width: 0%; background: #34c759; transition: width 0.3s; }
+  #score-display { font-size: 14px; color: #aaa; }
+  
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  
+  .question-card { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .q-header { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+  .q-num { background: #1d1d1f; color: #fff; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  .q-text { font-size: 15px; line-height: 1.6; }
+  
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option { border: 1.5px solid #e0e0e5; border-radius: 8px; padding: 12px 16px; cursor: pointer; font-size: 14px; line-height: 1.5; transition: all 0.15s; background: #fff; text-align: left; width: 100%; }
+  .option:hover:not(.answered) { border-color: #0071e3; background: #f0f6ff; }
+  .option.correct { border-color: #34c759; background: #edfff3; color: #1a6b30; font-weight: 500; }
+  .option.wrong { border-color: #ff3b30; background: #fff0ef; color: #a0170f; text-decoration: line-through; }
+  .option.answered { cursor: default; }
+  
+  #results-panel { display: none; background: #fff; border-radius: 16px; padding: 40px 32px; text-align: center; margin-top: 32px; box-shadow: 0 4px 20px rgba(0,0,0,.1); }
+  #results-panel h2 { font-size: 28px; margin-bottom: 8px; }
+  #final-score { font-size: 64px; font-weight: 700; color: #0071e3; margin: 20px 0; }
+  #result-detail { font-size: 15px; color: #666; margin-bottom: 24px; }
+  #wrong-list { text-align: left; max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  #wrong-list h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #ff3b30; }
+  #wrong-list p { font-size: 13px; color: #444; margin-bottom: 6px; }
+  
+  #finish-btn { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0071e3; color: #fff; border: none; border-radius: 980px; padding: 16px 40px; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 20px rgba(0,113,227,.4); transition: background 0.2s; }
+  #finish-btn:hover { background: #0077ed; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LÄA072 – Neurotenta 2024</h1>
+  <h2> Av: Elliot Rowshan (typ), mest Claude</h2>
+  <div id="score-display">0 / 20</div>
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+</header>
+
+<main>
+  <div id="questions-container"></div>
+  <div id="results-panel">
+    <h2>Tentamen avslutad!</h2>
+    <div id="final-score"></div>
+    <div id="result-detail"></div>
+    <div id="wrong-list"></div>
+  </div>
+</main>
+
+<button id="finish-btn" onclick="showResults()">Visa resultat</button>
+
+<script>
+const questions = [
+  {num:1, text:"Klara, 29 år, söker på akutmottagningen. När hon på morgonen tog ett bad kändes vattnet annorlunda mot huden. Senare under dagen när hon skulle spela padel, upplevde hon att benen var svaga, varför hon nu söker sjukvård. Klara är frisk sedan tidigare, fysiskt aktiv, röker ej och nekar till bruk av droger och alkohol. I status finner du nedsatt kraft i benen, mest uttalad i höger ben, och nedsatt känsel för stick upp till strax nedom naveln. Normal kraft och känsel i övre extremiterna. Babinski är positivt på höger sida, misstänkt positivt på vänster sida. Vilken topisk diagnos är mest trolig?", options:["Plexus lumbalis", "Supratentoriellt, frontalt parasagittalt", "Lumbal ryggmärg", "Thorakal ryggmärg", "Cervikal ryggmärg"], correct:4},
+  {num:2, text:"Vilket av följande är INTE ett karaktäristiskt drag för ett migränanfall utan aura?", options:["Samtidig ljudkänslighet", "Ensidig start", "Samtidigt illamående", "Lindras av fysisk aktivitet", "Pulserande karaktär"], correct:4},
+  {num:3, text:"Pawel, 24 år, söker för en synnedsättning på vänster öga. Det började för tre dagar sedan och har blivit allt värre, nu kan han inte läsa med vänster öga, men han klarar fingerräkning. Du misstänker opticusneurit. Vilket påstående stämmer INTE angående opticusneurit?", options:["Opticusneurit ger ofta en central synpåverkan, med bättre syn i periferin", "Om främre delen av synnerven drabbas blir papillen svullen, så kallad papillit, vilket ses vid oftalmoskopi", "Vid opticusneurit kan man på magnetkameraundersökning vanligen se en lesion på platsen för fasciculus longitudinalis medialis (FLM)", "Opticusneurit ger ofta nedsatt färgseende, som kan bli bestående efter att synnedsättningen gått i regress", "Opticusneurit med ensidig synnedsättning och ögonrörelsesmärta är debutsymtom hos cirka 20% av patienter med multipel skleros"], correct:3},
+  {num:4, text:"Vilket påstående stämmer om hjärntumörer?", options:["Meningeom är den vanligast förekommande tumörtypen som utgår från hjärnparenkymet", "Cirka 90% av tumörer i centrala nervsystemet är belägna supratentoriellt", "Långvarig huvudvärk även vid normalt nervstatus ska leda misstanke till hjärntumör", "Högmaligna gliom är vanligare hos unga än hos äldre (>55 år)", "IDH-muterade gliom kan botas om man opererar med minst 5 mm marginal kring den makroskopiska tumörkanten"], correct:2},
+  {num:5, text:"Vilket av följande alternativ är INTE en metod för akut sänkning av intrakraniellt tryck?", options:["Mannitol 300-500 ml intravenöst", "Sövning", "Labetalol 10 mg intravenöst", "Operation", "Hyperventilering"], correct:3},
+  {num:6, text:"Julia, 47, följs på neuromuskulärt centrum (NMC) för en muskeldystrofi som är under utredning. Nu läggs hon in på neurologiavdelningen för utredning av eventuell underventilering och i så fall utprovning av hemventilator. Vilket är INTE ett tecken på underventilation?", options:["Morgonhuvudvärk", "Morgontrötthet", "Förhöjt pCO2", "Sänkt pO2", "Dagtrötthet"], correct:4},
+  {num:7, text:"Du jobbar som neurologjour på Norra sjukhuset och blir nedringd till akuten för en bedömning av en 35-årig kvinna med tilltagande svaghet i benen sedan två veckor. Sedan igår kan hon inte längre gå i trappor. Ditt eminenta undersökande leder dig övertygat till arbetsdiagnosen Guillian- Barré syndrom. Patienten är stabil i vitala parametrar. Vilken vidare handläggning är mest rimlig?", options:["Skicka hem patienten och remitterar till klinisk neurofysiologi för EMG och neurografi inom två veckor, NSAID mot smärtor och inflammation", "Lägga in patienten med kontroller av POX, blodtryck och puls fyra gånger dagligen, genomför LP och påbörjar behandling med Metylprednisolon intravenöst", "Boka patienten till mottagningen imorgon för LP, påbörjar peroral kortisonkur", "Lägga in patienten, genomföra LP, behandla med IVIG eller plasmaferes och ordinera täta kontroller av andning, cirkulation och övriga vitalparametrar", "Direktinläggning på IVA för intubation"], correct:4},
+  {num:8, text:"En 16-årig kille har kört omkull med sin moped. Han var avsvimmad kortvarigt men vaknade till innan ambulansens ankomst. Han är RLS 1 när du träffar honom på akuten. Vid undersökning finner du ett blåmärke vid höger tinning, du finner nedsatt kraft i vänster arm och lätt nedsatt kraft vänster ben. Du hittar inga synfältsbortfall men vid dubbelkonfrontation uppfattar han inte att du vinkar i vänster synfält. Vilken topisk diagnos är mest trolig?", options:["Infratentoriell skada", "Supratentoriell skada, höger parietooccipitalt", "Supratentoriell skada, höger temporoparietalt", "Supratentoriell skada, vänster frontoparietalt", "Supratentoriell skada, bilateralt frontalt"], correct:3},
+  {num:9, text:"Fortsättning på fråga 8 Du beställer en CT hjärna med frågeställning ”blödning”. Vilken typ av blödning frågar du efter i första hand med tanke på patientens anamnes?", options:["Epiduralblödning", "Intracerebral blödning", "Subduralblödning", "Lobär blödning", "Subarachnoidalblödning"], correct:1},
+  {num:10, text:"Du sitter på neurologimottagningen och din nästa patient är Petter, 42 år. Du läser i journalen att Petter har opererats för en tumör i spinalkanalen och att han vid undersökning tidigare uppvisat ett Brown-Sequard syndrom. Vilket påstående om Brown Sequard syndrom är rätt?", options:["Ipsilateralt spastisk pares med kontralateral känselnedsättning för smärta och temperatur nedom skadan", "Bilateral pares som är mer uttalad i armar än i ben. Nedsatt känsel för stick och vibration mest uttalad på skadenivån", "Ispilateral slapp pares och känselnedsättning för vibration, stick och temperatur nedom skadan", "Parapares och bilateral känselnedsättning för smärta och temperatur nedom skadan, bevarad känsel för vibration", "Ipsilateral känselnedsättning för stick och temperatur med kontralateral pares nedom skadan"], correct:1},
+  {num:11, text:"Vilket av följande alternativ är INTE en riskfaktor för multipel skleros (MS)?", options:["Epstein-Barr-virus seronegativitet", "Rökning", "Övervikt i ungdomen", "Låga D-vitaminnivåer", "MS hos förstagradssläkting"], correct:1},
+  {num:12, text:"Vilket av följande fynd i rutinnervstatus förväntar du dig att INTE se vid ALS?", options:["Sensoriska bortfall", "Positivt Babinskis tecken", "Stegring av senreflexer", "Spasticitet", "Dysartri"], correct:1},
+  {num:13, text:"Saeid, 68 år, kommer till neurologimottagningen för ett förstagångsbesök. I remissen undrar man om det kan röra sig om en polyneuropati. Vilket påstående stämmer INTE med polyneuropati?", options:["Vanligen besvär proximalt > distalt", "Muskelatrofier kan ses", "Slappa pareser", "Vanligen symmetriska symtom", "Svaga eller bortfallna reflexer"], correct:1},
+  {num:14, text:"39-åriga Mary kommer på nybesök till neurologimottagningen. Hon har remitterats på grund av flera månaders tilltagande trötthet. Hon orkar inte gå i trappor och har ibland svårigheter öppna burkar och att bära tunga matkassar. Du undersöker henne och noterar vänstersidig ptos, vänster ögonlock hänger 2 mm lägre än det högra. Vid test av ögonrörelser finns det dubbelseende vid blickriktning uppåt och åt höger. Du finner en lätt svaghet i händerna, lätt svaghet i nedre extremitet proximalt och distalt. Du noterar också en dysartri som blir mer uttalad ju längre ni pratar. Vilken topisk diagnos är mest trolig?", options:["Perifera nerver, polyneuropati", "Motorändplattan, generell påverkan", "Perifera motoriska nerver", "Supratentoriell, bilateral skada", "Infratentoriell, fokal skada i mesencefalon"], correct:2},
+  {num:15, text:"Vad av följande ingår INTE i rutinnervstatus?", options:["Babinskis tecken", "Diadokokinesi", "Tungmotorik", "Axelabduktion", "Head impulse test"], correct:5},
+  {num:16, text:"Lennart, 71 år, söker på vårdcentralen med anledning av att han har domningar i vänster hand som långsamt blivit värre. Till en början uppträdde de endast nattid, men nu besväras han även på dagen. Senaste månaden har också upplevt svaghet i handen. Vid undersökning noterar du viss atrofi över thenarmuskulaturen och patienten har nedsatt känsel över digitus 1-3. Lennart har i botten långdragna nacksmärtor och diabetes mellitus typ 2. Vilken topisk diagnos är mest trolig?", options:["Mononeuropati nervus radialis vänster", "Mononeuropati nervus medianus vänster", "Påverkan på vänster plexus brachialis", "Påverkan på vänster C6-rot", "Påverkan på vänster C8-rot"], correct:2},
+  {num:17, text:"Vilket av följande alternativ är INTE en profylaxbehandling vid migrän?", options:["Candesartan", "Amitriptylin", "Botulinumtoxin", "Sumatriptan", "Metoprolol"], correct:4},
+  {num:18, text:"Vilken av följande ingår INTE vid undersökning av medvetslös patient?", options:["Kornealreflex", "Svalgreflex", "Dolls-Eye", "Glabellarreflex", "Pupillreflex"], correct:4},
+  {num:19, text:"En 54-årig man söker på en akuttid på vårdcentralen. Han berättar att det för tre dagar sedan började pirra i fötter och fingrar. Besvären ökade dagen därpå och igår upplevde han även kraftlöshet i armar och ben. Nu kan han inte gå utan stöd och kommer in på rummet i rullstol. Vid undersökning finner du svaghet i armar och ben och nedsatt känsel mest uttalat distalt. Du får inte fram några senreflexer. Du ordnar så att patienten kommer skyndsamt till akuten. Vilken diagnos måste misstänkas i första hand?", options:["Herpesvirusencefalit", "Tumör fronto-parietalt nära medellinjen", "Cervikal myelit", "Guillain-Barrés syndrom", "Myastenia gravis"], correct:4},
+  {num:20, text:"Kim, 58 år, har rotatorisk yrsel och kräkningar sedan ett dygn tillbaka. Hon vaknade med symtomen på morgonen och de har varit väsentligen oförändrade sedan dess. Status visar horisontell nystagmus med snabb fas åt vänster som ses i alla blickriktningar samt återställningssackad vid impulstest åt höger. Rutinnervstatus i övrigt och öronstatus inklusive hörsel är normalt. Vilken diagnos är mest sannolik?", options:["Wernickes encefalopati", "Meniéres sjukdom", "Vestibularisneurit", "Stroke i cerebellum", "Lateralt medullärt syndrom vänster"], correct:3}
+];
+
+const userAnswers = {};
+let answeredCount = 0;
+
+function renderQuestions() {
+  const container = document.getElementById('questions-container');
+  questions.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `
+      <div class="q-header">
+        <div class="q-num">${q.num}</div>
+        <div class="q-text">${q.text}</div>
+      </div>
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <button class="option" onclick="answer(${q.num}, ${i+1})" id="opt-${q.num}-${i+1}">
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function answer(qNum, chosen) {
+  if (userAnswers[qNum] !== undefined) return;
+  userAnswers[qNum] = chosen;
+  answeredCount++;
+  
+  const q = questions.find(q => q.num === qNum);
+  q.options.forEach((_, i) => {
+    const btn = document.getElementById(`opt-${qNum}-${i+1}`);
+    btn.classList.add('answered');
+    if (i + 1 === q.correct) btn.classList.add('correct');
+    else if (i + 1 === chosen) btn.classList.add('wrong');
+  });
+  
+  updateScore();
+  if (answeredCount === questions.length) document.getElementById('finish-btn').style.display = 'block';
+}
+
+function updateScore() {
+  let correct = 0;
+  for (const [qNum, chosen] of Object.entries(userAnswers)) {
+    const q = questions.find(q => q.num === parseInt(qNum));
+    if (q && q.correct === chosen) correct++;
+  }
+  document.getElementById('score-display').textContent = `${correct} / ${questions.length}`;
+  document.getElementById('progress-bar').style.width = (answeredCount / questions.length * 100) + '%';
+}
+
+function showResults() {
+  let correct = 0;
+  const wrongOnes = [];
+  for (const q of questions) {
+    const chosen = userAnswers[q.num];
+    if (chosen === q.correct) correct++;
+    else if (chosen !== undefined) wrongOnes.push({num: q.num, text: q.text.substring(0, 60) + '...'});
+  }
+  const total = questions.length;
+  document.getElementById('final-score').textContent = `${correct}/${total}`;
+  document.getElementById('result-detail').textContent = `Du svarade rätt på ${correct} av ${total} frågor (${Math.round(correct/total*100)}%).`;
+  const wrongList = document.getElementById('wrong-list');
+  wrongList.innerHTML = wrongOnes.length > 0
+    ? `<h3>Fel svar (${wrongOnes.length} st):</h3>` + wrongOnes.map(w => `<p>• Fråga ${w.num}: ${w.text}</p>`).join('')
+    : '<p>Perfekt! Inga fel svar.</p>';
+  document.getElementById('results-panel').style.display = 'block';
+  document.getElementById('finish-btn').style.display = 'none';
+  document.getElementById('results-panel').scrollIntoView({behavior: 'smooth'});
+}
+
+renderQuestions();
+</script>
+</body>
+</html>
